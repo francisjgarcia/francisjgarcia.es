@@ -1,0 +1,49 @@
+---
+name: Deploy application to server
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_version:
+        description: "Tag to deploy (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: francisjgarcia.es-deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+    working-directory: .
+
+jobs:
+  deploy:
+    name: Deploy to server
+    uses: francisjgarcia/actions-templates/.github/workflows/wf-deploy.yml@main
+    with:
+      tag_version: ${{ inputs.tag_version }}
+      github_repository: ${{ github.repository }}
+      containers: |
+        [
+          {
+            "name": "francisjgarcia.es",
+            "image": "ghcr.io/${{ github.repository }}:${{ inputs.tag_version }}",
+            "healthcheck_url": "http://localhost:3000/",
+            "memory_limit": "128m",
+            "memory_reservation": "64m",
+            "network": "proxy_internal_network",
+            "extra_networks": [
+              "proxy_external_network"
+            ],
+            "env_vars": {
+              "NODE_ENV": "production",
+              "PORT": "3000"
+            }
+          }
+        ]
